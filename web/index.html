@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root,
+    change the href value below to reflect the base path.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="manpo">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <title>manpo</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+  <!-- Flutter bootstrap -->
+  <script src="flutter_bootstrap.js" async></script>
+
+  <!-- Device Motion API -->
+  <script>
+    let _handler = null;
+
+    /**
+     * iOS用：加速度センサーの使用許可をリクエスト
+     */
+    async function requestMotionPermission() {
+      if (
+        typeof DeviceMotionEvent !== "undefined" &&
+        typeof DeviceMotionEvent.requestPermission === "function"
+      ) {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== "granted") {
+          throw new Error("Motion permission denied");
+        }
+      }
+    }
+
+    /**
+     * 加速度センサー開始
+     * @param {Function} onData (x, y, z, timestamp) => void
+     */
+    function startMotion(onData) {
+      stopMotion();
+
+      _handler = (e) => {
+        const a = e.accelerationIncludingGravity;
+        if (!a) return;
+
+        onData(
+          a.x ?? 0,
+          a.y ?? 0,
+          a.z ?? 0,
+          Date.now()
+        );
+      };
+
+      window.addEventListener("devicemotion", _handler, { passive: true });
+    }
+
+    /**
+     * 加速度センサー停止
+     */
+    function stopMotion() {
+      if (_handler) {
+        window.removeEventListener("devicemotion", _handler);
+        _handler = null;
+      }
+    }
+
+    // Flutter から呼び出すために公開
+    window.ManpoKei = {
+      requestMotionPermission,
+      startMotion,
+      stopMotion,
+    };
+  </script>
+</body>
+</html>
